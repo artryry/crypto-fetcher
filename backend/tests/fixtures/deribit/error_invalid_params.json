@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","error":{"code":-32602,"data":{"reason":"invalid index","param":"index_name"},"message":"Invalid params"},"testnet":false,"usIn":1796144594639905,"usOut":1796144594639974,"usDiff":69}

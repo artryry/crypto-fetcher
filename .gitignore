@@ -1,0 +1,4 @@
+.env
+context/
+CLAUDE.md
+__pycache__/
