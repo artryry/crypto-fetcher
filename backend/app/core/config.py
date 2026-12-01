@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     deribit_base_url: HttpUrl = HttpUrl("https://www.deribit.com/api/v2")
     deribit_timeout_seconds: float = 10.0
     log_level: str = "INFO"
+    fetch_expires_seconds: int = 55
 
 
 @lru_cache

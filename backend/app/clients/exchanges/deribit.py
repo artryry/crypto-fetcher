@@ -17,37 +17,6 @@ from app.core.exceptions import (
 _RATE_LIMITED_CODE: Final = 10028  # Deribit's JSON-RPC "too_many_requests"
 _MICROSECONDS_PER_SECOND: Final = 1_000_000
 
-
-def parse_index_price(ticker: Ticker, payload: dict[str, Any]) -> IndexPrice:
-    """Build an `IndexPrice` from a decoded `public/get_index_price` response.
-
-    The payload must be decoded with `parse_float=Decimal`. The timestamp comes
-    from `usOut` (server response time in microseconds), because `result` has none.
-    """
-    _raise_for_rpc_error(payload)
-
-    result = payload.get("result")
-    if not isinstance(result, dict) or "index_price" not in result:
-        raise ExternalServiceError("Deribit payload has no result.index_price")
-
-    us_out = payload.get("usOut")
-    if type(us_out) is not int:
-        raise ExternalServiceError("Deribit payload has a missing or invalid usOut")
-
-    raw_price = result["index_price"]
-    price = Decimal(raw_price) if type(raw_price) is int else raw_price
-
-    try:
-        return IndexPrice(
-            ticker=ticker,
-            price=price,
-            timestamp=us_out // _MICROSECONDS_PER_SECOND,
-        )
-    except ValidationError as err:
-        fields = ", ".join(".".join(map(str, error["loc"])) for error in err.errors())
-        raise ExternalServiceError(f"Deribit payload has invalid fields: {fields}") from err
-
-
 class DeribitClient(IndexPriceClient):
     """Fetches index prices from the Deribit public API.
 
@@ -86,6 +55,36 @@ class DeribitClient(IndexPriceClient):
             raise ExchangeUnavailableError(
                 f"Deribit request failed: {type(err).__name__}"
             ) from err
+
+
+def parse_index_price(ticker: Ticker, payload: dict[str, Any]) -> IndexPrice:
+    """Build an `IndexPrice` from a decoded `public/get_index_price` response.
+
+    The payload must be decoded with `parse_float=Decimal`. The timestamp comes
+    from `usOut` (server response time in microseconds), because `result` has none.
+    """
+    _raise_for_rpc_error(payload)
+
+    result = payload.get("result")
+    if not isinstance(result, dict) or "index_price" not in result:
+        raise ExternalServiceError("Deribit payload has no result.index_price")
+
+    us_out = payload.get("usOut")
+    if type(us_out) is not int:
+        raise ExternalServiceError("Deribit payload has a missing or invalid usOut")
+
+    raw_price = result["index_price"]
+    price = Decimal(raw_price) if type(raw_price) is int else raw_price
+
+    try:
+        return IndexPrice(
+            ticker=ticker,
+            price=price,
+            timestamp=us_out // _MICROSECONDS_PER_SECOND,
+        )
+    except ValidationError as err:
+        fields = ", ".join(".".join(map(str, error["loc"])) for error in err.errors())
+        raise ExternalServiceError(f"Deribit payload has invalid fields: {fields}") from err
 
 
 def _raise_for_rpc_error(payload: dict[str, Any]) -> None:
