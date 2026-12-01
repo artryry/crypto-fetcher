@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.v1 import prices
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import api_engine
@@ -17,3 +18,4 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(title="Crypto Fetcher", lifespan=lifespan)
+app.include_router(prices.router, prefix="/api/v1")

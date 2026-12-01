@@ -1,12 +1,5 @@
 name: crypto_fetcher
 
-# Shared by backend, worker and beat: one image, one env file.
-x-app: &app
-  build:
-    context: ./backend
-    dockerfile: Dockerfile
-  env_file: .env
-
 services:
   postgres:
     image: postgres:15.3-alpine
@@ -35,9 +28,19 @@ services:
       retries: 10
 
   backend:
-    <<: *app
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file: .env
     container_name: crypto_fetcher_backend
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        alembic upgrade head
+        celery -A app.tasks.celery_app worker -B --loglevel=INFO &
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports:
       - "8000:8000"
     volumes:
@@ -46,25 +49,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  worker:
-    <<: *app
-    container_name: crypto_fetcher_worker
-    command: celery -A app.tasks.celery_app worker --loglevel=INFO
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  beat:
-    <<: *app
-    container_name: crypto_fetcher_beat
-    command: celery -A app.tasks.celery_app beat --loglevel=INFO
-    # Beat only publishes to Redis; it never touches Postgres.
-    depends_on:
       redis:
         condition: service_healthy
 

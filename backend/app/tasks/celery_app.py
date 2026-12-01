@@ -1,5 +1,3 @@
-from typing import Final
-
 from celery import Celery
 from celery.schedules import crontab
 from celery.signals import worker_process_init
@@ -7,7 +5,6 @@ from celery.signals import worker_process_init
 from app.core.config import get_settings
 from app.core.enums import Ticker
 from app.core.logging import configure_logging
-
 
 celery_app = Celery(
     "crypto_fetcher",

@@ -2,7 +2,7 @@ from typing import ClassVar
 
 
 class AppError(Exception):
-    """Base for domain errors. `code` is the machine-readable code returned by the API."""
+    """Base for domain errors. `code` is a machine-readable error code."""
 
     code: ClassVar[str] = "app_error"
 
